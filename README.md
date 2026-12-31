@@ -1,2 +1,101 @@
 # budget-scenarios
-Monthly net-income calculator for rent, car and cost scenarios
+
+Answer **how much monthly net income do I need?** for one or more living-cost
+scenarios, then compare them side by side.
+
+Each scenario lists monthly costs (rent, car, food, utilities, subscriptions,
+other) and a savings target. The tool sums the costs, converts yearly items to
+a monthly amount, and reports the net income required to cover costs plus
+savings. Amounts are in EUR. Gross salary and Slovenian tax are out of scope
+for this version.
+
+## Install
+
+Python 3.11 or newer is required. The package uses only the standard library
+at runtime (`tomllib` reads the scenario file).
+
+```bash
+python -m pip install -e .
+```
+
+## Usage
+
+```bash
+budget-scenarios compare examples/scenarios.toml
+```
+
+Example output:
+
+```
+Monthly comparison (EUR)
+
+Category             Shared flat, no car  Own flat, no car  Own flat, with car
+-------------------  -------------------  ----------------  ------------------
+Rent                              300.00            800.00              800.00
+Car                                 0.00              0.00              180.00
+Food                              280.00            280.00              280.00
+Utilities                          90.00            140.00              140.00
+Subscriptions                      25.00             40.00               40.00
+Other                              60.00             80.00               80.00
+Yearly (monthly)                    0.00              0.00               60.00
+-------------------  -------------------  ----------------  ------------------
+Monthly costs                     755.00           1340.00             1580.00
+Savings target                    200.00            148.89              175.56
+-------------------  -------------------  ----------------  ------------------
+Required net income               955.00           1488.89             1755.56
+```
+
+You can also run `python -m budget_scenarios compare examples/scenarios.toml`.
+
+## Scenario file
+
+Scenarios live in a TOML file. See [`examples/scenarios.toml`](examples/scenarios.toml).
+
+```toml
+currency = "EUR"
+
+[[scenarios]]
+name = "Shared flat, no car"
+rent = 300
+car = 0
+food = 280
+utilities = 90
+subscriptions = 25
+other = 60
+savings = 200
+
+[[scenarios]]
+name = "Own flat, with car"
+rent = 800
+car = 180
+food = 280
+utilities = 140
+subscriptions = 40
+other = 80
+savings_percent = 10
+
+[scenarios.yearly]
+car_insurance = 540
+car_registration = 180
+```
+
+Rules:
+
+- Missing cost categories default to `0`.
+- Set exactly one of `savings` (fixed EUR per month) or `savings_percent`
+  (percent of required net income, less than 100).
+- Items under `[scenarios.yearly]` are summed and divided by 12.
+- A percent savings target `p` means required net = monthly costs / (1 - p/100).
+- Amounts are rounded to cents (half up).
+
+## Development
+
+```bash
+python -m pip install -e ".[dev]"
+ruff check .
+pytest
+```
+
+## License
+
+MIT. See [LICENSE](LICENSE).
