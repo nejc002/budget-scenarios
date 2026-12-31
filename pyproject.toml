@@ -12,6 +12,9 @@ license = { text = "MIT" }
 authors = [{ name = "Nejc Marinic" }]
 dependencies = []
 
+[project.scripts]
+budget-scenarios = "budget_scenarios.cli:main"
+
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.6"]
 
