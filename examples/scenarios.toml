@@ -1,0 +1,41 @@
+# Monthly budget scenarios. Amounts are in EUR.
+# Each [[scenarios]] table is one living situation to compare.
+# Missing cost categories default to 0.
+# Set either `savings` (fixed EUR per month) or `savings_percent`
+# (share of required net income). Yearly items are divided by 12.
+
+currency = "EUR"
+
+[[scenarios]]
+name = "Shared flat, no car"
+rent = 300
+car = 0
+food = 280
+utilities = 90
+subscriptions = 25
+other = 60
+savings = 200
+
+[[scenarios]]
+name = "Own flat, no car"
+rent = 800
+car = 0
+food = 280
+utilities = 140
+subscriptions = 40
+other = 80
+savings_percent = 10
+
+[[scenarios]]
+name = "Own flat, with car"
+rent = 800
+car = 180
+food = 280
+utilities = 140
+subscriptions = 40
+other = 80
+savings_percent = 10
+
+[scenarios.yearly]
+car_insurance = 540
+car_registration = 180
