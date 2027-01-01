@@ -7,6 +7,15 @@ from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
+from budget_scenarios.car import (
+    ANNUITY_PURCHASES,
+    PURCHASE_KINDS,
+    CarCost,
+    CarCostError,
+    ElectricityUse,
+    FuelUse,
+)
+
 COST_CATEGORIES = ("rent", "car", "food", "utilities", "subscriptions", "other")
 SCENARIO_KEYS = frozenset(
     {"name", *COST_CATEGORIES, "savings", "savings_percent", "yearly"}
@@ -34,12 +43,45 @@ class SavingsTarget:
             )
 
 
+CAR_KEYS = frozenset(
+    {
+        "purchase",
+        "months",
+        "principal",
+        "annual_rate",
+        "price",
+        "residual",
+        "insurance_yearly",
+        "registration_yearly",
+        "km_per_month",
+        "maintenance_yearly",
+        "litres_per_100km",
+        "eur_per_litre",
+        "kwh_per_100km",
+        "eur_per_kwh",
+    }
+)
+FUEL_KEYS = ("litres_per_100km", "eur_per_litre")
+ELECTRICITY_KEYS = ("kwh_per_100km", "eur_per_kwh")
+LOAN_KEYS = ("principal", "annual_rate")
+CASH_KEYS = ("price", "residual")
+CAR_REQUIRED = (
+    "purchase",
+    "months",
+    "insurance_yearly",
+    "registration_yearly",
+    "km_per_month",
+    "maintenance_yearly",
+)
+
+
 @dataclass(frozen=True)
 class Scenario:
     name: str
     monthly: dict[str, Decimal]
     yearly: dict[str, Decimal]
     savings: SavingsTarget
+    car: CarCost | None = None
 
 
 @dataclass(frozen=True)
@@ -112,10 +154,128 @@ def _parse_scenario(raw: object, index: int) -> Scenario:
             raw.get(category, 0), f"{label}: {category}", allow_missing=True
         )
         for category in COST_CATEGORIES
+        if category != "car"
     }
+    car_model, monthly_car = _parse_car(raw.get("car", 0), label)
+    monthly["car"] = monthly_car
     yearly = _parse_yearly(raw.get("yearly", {}), label)
     savings = _parse_savings(raw, label)
-    return Scenario(name=name, monthly=monthly, yearly=yearly, savings=savings)
+    return Scenario(
+        name=name, monthly=monthly, yearly=yearly, savings=savings, car=car_model
+    )
+
+
+def _parse_car(raw: object, label: str) -> tuple[CarCost | None, Decimal]:
+    if isinstance(raw, dict):
+        return _parse_car_section(raw, label), Decimal("0")
+    return None, _parse_amount(raw, f"{label}: car", allow_missing=True)
+
+
+def _parse_car_section(raw: dict, label: str) -> CarCost:
+    car_label = f"{label}: car"
+    unknown = set(raw) - CAR_KEYS
+    if unknown:
+        names = ", ".join(sorted(unknown))
+        raise ConfigError(f"{car_label}: unknown keys: {names}")
+
+    missing = [key for key in CAR_REQUIRED if key not in raw]
+    if missing:
+        raise ConfigError(f"{car_label}: missing {', '.join(missing)}")
+
+    purchase = raw["purchase"]
+    if not isinstance(purchase, str) or purchase not in PURCHASE_KINDS:
+        allowed = ", ".join(sorted(PURCHASE_KINDS))
+        raise ConfigError(f"{car_label}: purchase must be one of: {allowed}")
+
+    months = _parse_months(raw["months"], f"{car_label}.months")
+    insurance_yearly = _parse_amount(
+        raw["insurance_yearly"], f"{car_label}.insurance_yearly"
+    )
+    registration_yearly = _parse_amount(
+        raw["registration_yearly"], f"{car_label}.registration_yearly"
+    )
+    km_per_month = _parse_amount(raw["km_per_month"], f"{car_label}.km_per_month")
+    maintenance_yearly = _parse_amount(
+        raw["maintenance_yearly"], f"{car_label}.maintenance_yearly"
+    )
+
+    principal = annual_rate = price = residual = None
+    if purchase in ANNUITY_PURCHASES:
+        _reject_keys(raw, CASH_KEYS, car_label, f"{purchase} purchase")
+        principal = _require_amount(raw, "principal", car_label)
+        annual_rate = _require_amount(raw, "annual_rate", car_label)
+    else:
+        _reject_keys(raw, LOAN_KEYS, car_label, "cash purchase")
+        price = _require_amount(raw, "price", car_label)
+        residual = _require_amount(raw, "residual", car_label)
+
+    fuel, electricity = _parse_car_energy(raw, car_label)
+
+    try:
+        return CarCost(
+            purchase=purchase,
+            months=months,
+            insurance_yearly=insurance_yearly,
+            registration_yearly=registration_yearly,
+            km_per_month=km_per_month,
+            maintenance_yearly=maintenance_yearly,
+            principal=principal,
+            annual_rate=annual_rate,
+            price=price,
+            residual=residual,
+            fuel=fuel,
+            electricity=electricity,
+        )
+    except CarCostError as exc:
+        raise ConfigError(f"{car_label}: {exc}") from exc
+
+
+def _parse_car_energy(
+    raw: dict, car_label: str
+) -> tuple[FuelUse | None, ElectricityUse | None]:
+    has_fuel = any(key in raw for key in FUEL_KEYS)
+    has_electricity = any(key in raw for key in ELECTRICITY_KEYS)
+    if has_fuel and has_electricity:
+        raise ConfigError(
+            f"{car_label}: set fuel (litres_per_100km, eur_per_litre) or "
+            "electricity (kwh_per_100km, eur_per_kwh), not both"
+        )
+    if not has_fuel and not has_electricity:
+        raise ConfigError(
+            f"{car_label}: set fuel (litres_per_100km, eur_per_litre) or "
+            "electricity (kwh_per_100km, eur_per_kwh)"
+        )
+    if has_fuel:
+        litres = _require_amount(raw, "litres_per_100km", car_label)
+        price = _require_amount(raw, "eur_per_litre", car_label)
+        return FuelUse(litres_per_100km=litres, eur_per_litre=price), None
+    kwh = _require_amount(raw, "kwh_per_100km", car_label)
+    rate = _require_amount(raw, "eur_per_kwh", car_label)
+    return None, ElectricityUse(kwh_per_100km=kwh, eur_per_kwh=rate)
+
+
+def _require_amount(raw: dict, key: str, car_label: str) -> Decimal:
+    if key not in raw:
+        raise ConfigError(f"{car_label}: missing {key}")
+    return _parse_amount(raw[key], f"{car_label}.{key}")
+
+
+def _reject_keys(
+    raw: dict, keys: tuple[str, ...], car_label: str, purchase_label: str
+) -> None:
+    present = [key for key in keys if key in raw]
+    if present:
+        raise ConfigError(
+            f"{car_label}: {purchase_label} must not set {', '.join(present)}"
+        )
+
+
+def _parse_months(value: object, label: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ConfigError(f"{label} must be a positive integer")
+    if value <= 0:
+        raise ConfigError(f"{label} must be a positive integer")
+    return value
 
 
 def _parse_yearly(raw: object, label: str) -> dict[str, Decimal]:

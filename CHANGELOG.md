@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Car cost model: loan or leasing annuity, cash depreciation, insurance,
+  registration, fuel or electricity, and maintenance, loaded from a
+  `[scenarios.car]` table
+- Example comparison of an EV (Tesla Model 3 sample inputs) versus no car
 - TOML scenario files with monthly costs, optional yearly items, and a savings target
 - Calculation of monthly costs and required net income per scenario
 - `budget-scenarios compare` command that prints a plain-text comparison table

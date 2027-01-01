@@ -29,20 +29,20 @@ Example output:
 ```
 Monthly comparison (EUR)
 
-Category             Shared flat, no car  Own flat, no car  Own flat, with car
--------------------  -------------------  ----------------  ------------------
-Rent                              300.00            800.00              800.00
-Car                                 0.00              0.00              180.00
-Food                              280.00            280.00              280.00
-Utilities                          90.00            140.00              140.00
-Subscriptions                      25.00             40.00               40.00
-Other                              60.00             80.00               80.00
-Yearly (monthly)                    0.00              0.00               60.00
--------------------  -------------------  ----------------  ------------------
-Monthly costs                     755.00           1340.00             1580.00
-Savings target                    200.00            148.89              175.56
--------------------  -------------------  ----------------  ------------------
-Required net income               955.00           1488.89             1755.56
+Category             Shared flat, no car  Own flat, no car  Own flat, Tesla Model 3
+-------------------  -------------------  ----------------  -----------------------
+Rent                              300.00            800.00                   800.00
+Car                                 0.00              0.00                   836.07
+Food                              280.00            280.00                   280.00
+Utilities                          90.00            140.00                   140.00
+Subscriptions                      25.00             40.00                    40.00
+Other                              60.00             80.00                    80.00
+Yearly (monthly)                    0.00              0.00                     0.00
+-------------------  -------------------  ----------------  -----------------------
+Monthly costs                     755.00           1340.00                  2176.07
+Savings target                    200.00            148.89                   241.79
+-------------------  -------------------  ----------------  -----------------------
+Required net income               955.00           1488.89                  2417.86
 ```
 
 You can also run `python -m budget_scenarios compare examples/scenarios.toml`.
@@ -65,18 +65,25 @@ other = 60
 savings = 200
 
 [[scenarios]]
-name = "Own flat, with car"
+name = "Own flat, Tesla Model 3"
 rent = 800
-car = 180
 food = 280
 utilities = 140
 subscriptions = 40
 other = 80
 savings_percent = 10
 
-[scenarios.yearly]
-car_insurance = 540
-car_registration = 180
+[scenarios.car]
+purchase = "loan"
+principal = 36000
+annual_rate = 4.8
+months = 60
+insurance_yearly = 720
+registration_yearly = 180
+km_per_month = 1200
+kwh_per_100km = 15
+eur_per_kwh = 0.25
+maintenance_yearly = 480
 ```
 
 Rules:
@@ -87,6 +94,32 @@ Rules:
 - Items under `[scenarios.yearly]` are summed and divided by 12.
 - A percent savings target `p` means required net = monthly costs / (1 - p/100).
 - Amounts are rounded to cents (half up).
+- `car` may be a monthly EUR amount, or a `[scenarios.car]` table (see below).
+
+## Car cost model
+
+A `[scenarios.car]` table turns purchase, energy, and yearly running costs
+into the monthly **Car** amount in the comparison. Use your own figures;
+the values in the example file are sample inputs only.
+
+Purchase is one of:
+
+- `purchase = "loan"` or `"leasing"`: `principal`, `annual_rate` (yearly
+  percent, so `4.8` means 4.8%), and `months`. The monthly payment is the
+  standard annuity. A `0` rate splits the principal evenly across the term.
+- `purchase = "cash"`: `price`, `residual`, and `months`. Monthly cost is
+  straight-line depreciation `(price - residual) / months`.
+
+Running costs:
+
+- `insurance_yearly`, `registration_yearly`, and `maintenance_yearly` are
+  divided by 12.
+- `km_per_month` plus **either** fuel (`litres_per_100km`, `eur_per_litre`)
+  **or** electricity (`kwh_per_100km`, `eur_per_kwh`). Fuel and electricity
+  cannot both be set.
+
+A petrol or diesel car uses the same table with fuel keys instead of
+electricity keys. Negative or missing car inputs are rejected.
 
 ## Development
 

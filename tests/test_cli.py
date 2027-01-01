@@ -15,11 +15,12 @@ def test_compare_example_file(capsys) -> None:
     assert "Monthly comparison (EUR)" in output
     assert "Shared flat, no car" in output
     assert "Own flat, no car" in output
-    assert "Own flat, with car" in output
+    assert "Own flat, Tesla Model 3" in output
     assert "Required net income" in output
     assert "955.00" in output
     assert "1488.89" in output
-    assert "1755.56" in output
+    assert "2417.86" in output
+    assert "836.07" in output
 
 
 def test_compare_missing_file(capsys, tmp_path: Path) -> None:
