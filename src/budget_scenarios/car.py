@@ -163,6 +163,18 @@ class CarCost:
                 "(litres_per_100km, eur_per_litre) or electricity "
                 "(kwh_per_100km, eur_per_kwh)"
             )
+        purchase_monthly_cost(
+            self.purchase,
+            months=self.months,
+            principal=self.principal,
+            annual_rate=self.annual_rate,
+            price=self.price,
+            residual=self.residual,
+        )
+        yearly_to_monthly(self.insurance_yearly, "insurance_yearly")
+        yearly_to_monthly(self.registration_yearly, "registration_yearly")
+        yearly_to_monthly(self.maintenance_yearly, "maintenance_yearly")
+        energy_monthly_cost(self)
 
 
 @dataclass(frozen=True)

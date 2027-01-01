@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 
+from budget_scenarios.car import car_monthly_cost
 from budget_scenarios.config import COST_CATEGORIES, Scenario, ScenarioFile
 
 CENTS = Decimal("0.01")
@@ -35,6 +36,8 @@ def evaluate_scenario(scenario: Scenario) -> ScenarioResult:
     monthly_costs = {
         category: money(scenario.monthly[category]) for category in COST_CATEGORIES
     }
+    if scenario.car is not None:
+        monthly_costs["car"] = car_monthly_cost(scenario.car)
     yearly_total = sum(scenario.yearly.values(), start=Decimal("0"))
     yearly_as_monthly = yearly_to_monthly(yearly_total)
     total_monthly_costs = money(
