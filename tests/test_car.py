@@ -3,8 +3,15 @@ from decimal import Decimal
 import pytest
 
 from budget_scenarios.car import (
+    CarCost,
     CarCostError,
+    ElectricityUse,
+    FuelUse,
+    car_monthly_breakdown,
+    car_monthly_cost,
     cash_depreciation,
+    electricity_monthly_cost,
+    fuel_monthly_cost,
     loan_payment,
     purchase_monthly_cost,
 )
@@ -86,3 +93,99 @@ def test_purchase_requires_matching_fields() -> None:
             annual_rate=Decimal("2"),
             price=Decimal("8000"),
         )
+
+
+def test_fuel_cost_from_distance_consumption_and_price() -> None:
+    # 1_000 km * 6.5 l/100 km * 1.50 EUR/l = 97.50
+    assert fuel_monthly_cost(
+        Decimal("1000"), Decimal("6.5"), Decimal("1.50")
+    ) == Decimal("97.50")
+
+
+def test_electricity_cost_from_distance_consumption_and_price() -> None:
+    # 1_200 km * 15 kWh/100 km * 0.25 EUR/kWh = 45.00
+    assert electricity_monthly_cost(
+        Decimal("1200"), Decimal("15"), Decimal("0.25")
+    ) == Decimal("45.00")
+
+
+def _ev_car(**overrides: object) -> CarCost:
+    values: dict[str, object] = {
+        "purchase": "cash",
+        "months": 60,
+        "price": Decimal("36000"),
+        "residual": Decimal("18000"),
+        "insurance_yearly": Decimal("720"),
+        "registration_yearly": Decimal("180"),
+        "km_per_month": Decimal("1000"),
+        "maintenance_yearly": Decimal("360"),
+        "electricity": ElectricityUse(
+            kwh_per_100km=Decimal("16"), eur_per_kwh=Decimal("0.20")
+        ),
+    }
+    values.update(overrides)
+    return CarCost(**values)  # type: ignore[arg-type]
+
+
+def test_yearly_insurance_registration_and_maintenance_become_monthly() -> None:
+    breakdown = car_monthly_breakdown(_ev_car())
+    assert breakdown.insurance == Decimal("60.00")
+    assert breakdown.registration == Decimal("15.00")
+    assert breakdown.maintenance == Decimal("30.00")
+
+
+def test_ev_monthly_total_sums_each_component() -> None:
+    breakdown = car_monthly_breakdown(_ev_car())
+    # cash (36000-18000)/60 = 300; energy 1000*16/100*0.20 = 32
+    assert breakdown.purchase == Decimal("300.00")
+    assert breakdown.energy == Decimal("32.00")
+    assert breakdown.total == Decimal("437.00")
+    assert car_monthly_cost(_ev_car()) == Decimal("437.00")
+
+
+def test_fuel_car_includes_loan_payment_and_petrol() -> None:
+    car = CarCost(
+        purchase="loan",
+        months=12,
+        principal=Decimal("12000"),
+        annual_rate=Decimal("0"),
+        insurance_yearly=Decimal("600"),
+        registration_yearly=Decimal("120"),
+        km_per_month=Decimal("1000"),
+        maintenance_yearly=Decimal("480"),
+        fuel=FuelUse(litres_per_100km=Decimal("5"), eur_per_litre=Decimal("1.60")),
+    )
+    breakdown = car_monthly_breakdown(car)
+    assert breakdown.purchase == Decimal("1000.00")
+    assert breakdown.energy == Decimal("80.00")
+    assert breakdown.insurance == Decimal("50.00")
+    assert breakdown.registration == Decimal("10.00")
+    assert breakdown.maintenance == Decimal("40.00")
+    assert breakdown.total == Decimal("1180.00")
+
+
+def test_fuel_and_electricity_are_exclusive() -> None:
+    with pytest.raises(CarCostError, match="exactly one of fuel"):
+        _ev_car(
+            fuel=FuelUse(
+                litres_per_100km=Decimal("6"), eur_per_litre=Decimal("1.5")
+            )
+        )
+    with pytest.raises(CarCostError, match="exactly one of fuel"):
+        CarCost(
+            purchase="cash",
+            months=24,
+            price=Decimal("10000"),
+            residual=Decimal("4000"),
+            insurance_yearly=Decimal("0"),
+            registration_yearly=Decimal("0"),
+            km_per_month=Decimal("0"),
+            maintenance_yearly=Decimal("0"),
+        )
+
+
+def test_rejects_negative_energy_inputs() -> None:
+    with pytest.raises(CarCostError, match="km_per_month must be zero or positive"):
+        fuel_monthly_cost(Decimal("-10"), Decimal("6"), Decimal("1.5"))
+    with pytest.raises(CarCostError, match="eur_per_kwh must be zero or positive"):
+        electricity_monthly_cost(Decimal("100"), Decimal("15"), Decimal("-0.1"))

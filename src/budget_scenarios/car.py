@@ -1,7 +1,8 @@
-"""Monthly car purchase cost: loan or leasing annuity, or cash depreciation."""
+"""Monthly car cost from purchase, energy, insurance, and maintenance."""
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 
 CENTS = Decimal("0.01")
@@ -97,3 +98,119 @@ def purchase_monthly_cost(
             "cash purchase must not set loan fields principal or annual_rate"
         )
     return cash_depreciation(price, residual, months)
+
+
+def yearly_to_monthly(yearly_amount: Decimal, label: str) -> Decimal:
+    require_non_negative(yearly_amount, label)
+    return money(yearly_amount / MONTHS_PER_YEAR)
+
+
+def fuel_monthly_cost(
+    km_per_month: Decimal, litres_per_100km: Decimal, eur_per_litre: Decimal
+) -> Decimal:
+    """Monthly fuel cost from distance, consumption, and price per litre."""
+    require_non_negative(km_per_month, "km_per_month")
+    require_non_negative(litres_per_100km, "litres_per_100km")
+    require_non_negative(eur_per_litre, "eur_per_litre")
+    litres = km_per_month * litres_per_100km / HUNDRED
+    return money(litres * eur_per_litre)
+
+
+def electricity_monthly_cost(
+    km_per_month: Decimal, kwh_per_100km: Decimal, eur_per_kwh: Decimal
+) -> Decimal:
+    """Monthly charging cost from distance, consumption, and price per kWh."""
+    require_non_negative(km_per_month, "km_per_month")
+    require_non_negative(kwh_per_100km, "kwh_per_100km")
+    require_non_negative(eur_per_kwh, "eur_per_kwh")
+    kwh = km_per_month * kwh_per_100km / HUNDRED
+    return money(kwh * eur_per_kwh)
+
+
+@dataclass(frozen=True)
+class FuelUse:
+    litres_per_100km: Decimal
+    eur_per_litre: Decimal
+
+
+@dataclass(frozen=True)
+class ElectricityUse:
+    kwh_per_100km: Decimal
+    eur_per_kwh: Decimal
+
+
+@dataclass(frozen=True)
+class CarCost:
+    """Inputs that turn a car into a monthly cost."""
+
+    purchase: str
+    months: int
+    insurance_yearly: Decimal
+    registration_yearly: Decimal
+    km_per_month: Decimal
+    maintenance_yearly: Decimal
+    principal: Decimal | None = None
+    annual_rate: Decimal | None = None
+    price: Decimal | None = None
+    residual: Decimal | None = None
+    fuel: FuelUse | None = None
+    electricity: ElectricityUse | None = None
+
+    def __post_init__(self) -> None:
+        if (self.fuel is None) == (self.electricity is None):
+            raise CarCostError(
+                "car must set exactly one of fuel "
+                "(litres_per_100km, eur_per_litre) or electricity "
+                "(kwh_per_100km, eur_per_kwh)"
+            )
+
+
+@dataclass(frozen=True)
+class CarMonthlyBreakdown:
+    purchase: Decimal
+    insurance: Decimal
+    registration: Decimal
+    energy: Decimal
+    maintenance: Decimal
+    total: Decimal
+
+
+def energy_monthly_cost(car: CarCost) -> Decimal:
+    if car.fuel is not None:
+        return fuel_monthly_cost(
+            car.km_per_month, car.fuel.litres_per_100km, car.fuel.eur_per_litre
+        )
+    assert car.electricity is not None
+    return electricity_monthly_cost(
+        car.km_per_month,
+        car.electricity.kwh_per_100km,
+        car.electricity.eur_per_kwh,
+    )
+
+
+def car_monthly_breakdown(car: CarCost) -> CarMonthlyBreakdown:
+    purchase = purchase_monthly_cost(
+        car.purchase,
+        months=car.months,
+        principal=car.principal,
+        annual_rate=car.annual_rate,
+        price=car.price,
+        residual=car.residual,
+    )
+    insurance = yearly_to_monthly(car.insurance_yearly, "insurance_yearly")
+    registration = yearly_to_monthly(car.registration_yearly, "registration_yearly")
+    energy = energy_monthly_cost(car)
+    maintenance = yearly_to_monthly(car.maintenance_yearly, "maintenance_yearly")
+    total = money(purchase + insurance + registration + energy + maintenance)
+    return CarMonthlyBreakdown(
+        purchase=purchase,
+        insurance=insurance,
+        registration=registration,
+        energy=energy,
+        maintenance=maintenance,
+        total=total,
+    )
+
+
+def car_monthly_cost(car: CarCost) -> Decimal:
+    return car_monthly_breakdown(car).total
