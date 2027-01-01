@@ -15,7 +15,7 @@ def test_load_example_file() -> None:
     assert [scenario.name for scenario in loaded.scenarios] == [
         "Shared flat, no car",
         "Own flat, no car",
-        "Own flat, with car",
+        "Own flat, Tesla Model 3",
     ]
 
     shared = loaded.scenarios[0]
@@ -25,8 +25,11 @@ def test_load_example_file() -> None:
     assert shared.savings.percent is None
 
     with_car = loaded.scenarios[2]
-    assert with_car.monthly["car"] == Decimal("180")
-    assert with_car.yearly["car_insurance"] == Decimal("540")
+    assert with_car.car is not None
+    assert with_car.car.purchase == "loan"
+    assert with_car.car.principal == Decimal("36000")
+    assert with_car.car.electricity is not None
+    assert with_car.car.electricity.kwh_per_100km == Decimal("15")
     assert with_car.savings.percent == Decimal("10")
 
 
