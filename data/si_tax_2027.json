@@ -1,0 +1,167 @@
+{
+  "year": 2027,
+  "country": "SI",
+  "currency": "EUR",
+  "description": "Slovenian employee payroll parameters for a monthly gross-to-net estimate: employee social contributions, compulsory health contribution, general tax allowance, and income-tax brackets.",
+  "sources": [
+    {
+      "title": "FURS, Obvestilo o lestvici za odmero dohodnine in olajšave za leto 2027",
+      "url": "https://www.fu.gov.si/fileadmin/Internet/Davki_in_druge_dajatve/Podrocja/Dohodnina/Letna_odmera_dohodnine/Opis/Lestvica_za_leto_2027.docx",
+      "page": "https://www.fu.gov.si/davki_in_druge_dajatve/podrocja/dohodnina/letna_odmera_dohodnine/",
+      "retrieved": "2027-01-02",
+      "covers": [
+        "annual and monthly income-tax brackets",
+        "general allowance and increased general allowance"
+      ]
+    },
+    {
+      "title": "Pravilnik o določitvi usklajenih zneskov olajšav, enačbe za določitev olajšave in lestvice za odmero dohodnine za leto 2027, Uradni list RS, št. 2623/26",
+      "url": "https://pisrs.si/pregledPredpisa?id=PRAV16451",
+      "retrieved": "2027-01-02",
+      "covers": [
+        "annual income-tax brackets",
+        "annual general allowance",
+        "increased general allowance formula"
+      ]
+    },
+    {
+      "title": "FURS, Brošura o plačevanju prispevkov za socialno varnost (16. izdaja, maj 2026)",
+      "url": "https://www.fu.gov.si/fileadmin/Internet/Davki_in_druge_dajatve/Podrocja/Prispevki_za_socialno_varnost/Opis/Brosura_o_placevanju_prispevkov_za_socialno_varnost.doc",
+      "page": "https://www.fu.gov.si/davki_in_druge_dajatve/podrocja/prispevki_za_socialno_varnost/",
+      "retrieved": "2027-01-02",
+      "covers": [
+        "employee contribution rates for employment",
+        "long-term care contribution of 1.00 percent from 1 July 2025"
+      ]
+    },
+    {
+      "title": "FURS, Dohodek iz delovnega razmerja, podrobnejši opis (24. izdaja, december 2026)",
+      "url": "https://www.fu.gov.si/fileadmin/Internet/Davki_in_druge_dajatve/Podrocja/Dohodnina/Dohodek_iz_zaposlitve/Opis/Dohodek_iz_delovnega_razmerja.doc",
+      "page": "https://www.fu.gov.si/davki_in_druge_dajatve/podrocja/dohodnina/dohodnina_dohodek_iz_zaposlitve/",
+      "retrieved": "2027-01-02",
+      "covers": [
+        "employee contribution rates including OZP 39.36 EUR",
+        "tax base reduced by employee contributions, OZP, and the general allowance",
+        "monthly general allowance for 2027"
+      ]
+    },
+    {
+      "title": "FURS, Obvezni zdravstveni prispevek - OZP",
+      "url": "https://www.fu.gov.si/fileadmin/Internet/Davki_in_druge_dajatve/Podrocja/Prispevki_za_socialno_varnost/Opis/Obvezni_zdravstveni_prispevek_-_OZP.docx",
+      "retrieved": "2027-01-02",
+      "covers": [
+        "OZP 39.36 EUR for payroll months 1 March 2026 through 28 February 2027"
+      ]
+    },
+    {
+      "title": "Višina obveznega zdravstvenega prispevka, Uradni list RS, št. 16/26",
+      "url": "https://pisrs.si/pregledPredpisa?id=AKT_1582",
+      "retrieved": "2027-01-02",
+      "covers": [
+        "OZP 39.36 EUR from 1 March 2026"
+      ]
+    },
+    {
+      "title": "GOV.SI, Prispevek za dolgotrajno oskrbo",
+      "url": "https://www.gov.si/zbirke/projekti-in-programi/dolgotrajna-oskrba/prispevek/",
+      "retrieved": "2027-01-02",
+      "covers": [
+        "employee long-term care contribution of 1 percent of gross salary"
+      ]
+    }
+  ],
+  "notes": [
+    "Employee contribution rates were verified against the FURS brochure (May 2026) and the FURS employment-income description (December 2026). No 2027 change to those percentage rates was found.",
+    "OZP of 39.36 EUR is verified through 28 February 2027. The amount from 1 March 2027 is set by the health minister in February and was not published as of 2 January 2027.",
+    "The minimum contribution base (60 percent of the previous year's average wage) is a real payroll rule, but this estimate does not apply it. The March 2027 base depends on the 2026 average wage, which was not used here.",
+    "The 2027 minimum wage had not been published as of 2 January 2027 (statutory deadline 31 January 2027).",
+    "This table is for a resident employee of a main employer, with the general allowance only. Other allowances, bonuses, reimbursements, and annual reconciliation are out of scope."
+  ],
+  "employee_contributions": {
+    "pension_percent": "15.50",
+    "health_percent": "6.36",
+    "long_term_care_percent": "1.00",
+    "parental_percent": "0.10",
+    "unemployment_percent": "0.14"
+  },
+  "compulsory_health_contribution": {
+    "amount_eur": "39.36",
+    "valid_from": "2026-03-01",
+    "valid_to": "2027-02-28"
+  },
+  "general_allowance": {
+    "annual_eur": "5897.54",
+    "monthly_eur": "491.46",
+    "increased": {
+      "monthly_gross_limit_eur": "1572.68",
+      "formula_constant_eur": "1844.10",
+      "formula_factor": "1.17259",
+      "annual_income_limit_eur": "18872.12",
+      "annual_formula_constant_eur": "22129.21"
+    }
+  },
+  "income_tax_brackets_annual": [
+    {
+      "up_to_eur": "10326.59",
+      "base_tax_eur": "0.00",
+      "rate_percent": "16",
+      "threshold_eur": "0.00"
+    },
+    {
+      "up_to_eur": "30372.32",
+      "base_tax_eur": "1652.25",
+      "rate_percent": "26",
+      "threshold_eur": "10326.59"
+    },
+    {
+      "up_to_eur": "60744.64",
+      "base_tax_eur": "6864.14",
+      "rate_percent": "33",
+      "threshold_eur": "30372.32"
+    },
+    {
+      "up_to_eur": "87472.28",
+      "base_tax_eur": "16887.01",
+      "rate_percent": "39",
+      "threshold_eur": "60744.64"
+    },
+    {
+      "up_to_eur": null,
+      "base_tax_eur": "27310.79",
+      "rate_percent": "50",
+      "threshold_eur": "87472.28"
+    }
+  ],
+  "income_tax_brackets_monthly": [
+    {
+      "up_to_eur": "860.55",
+      "base_tax_eur": "0.00",
+      "rate_percent": "16",
+      "threshold_eur": "0.00"
+    },
+    {
+      "up_to_eur": "2531.03",
+      "base_tax_eur": "137.69",
+      "rate_percent": "26",
+      "threshold_eur": "860.55"
+    },
+    {
+      "up_to_eur": "5062.05",
+      "base_tax_eur": "572.01",
+      "rate_percent": "33",
+      "threshold_eur": "2531.03"
+    },
+    {
+      "up_to_eur": "7289.36",
+      "base_tax_eur": "1407.25",
+      "rate_percent": "39",
+      "threshold_eur": "5062.05"
+    },
+    {
+      "up_to_eur": null,
+      "base_tax_eur": "2275.90",
+      "rate_percent": "50",
+      "threshold_eur": "7289.36"
+    }
+  ]
+}
