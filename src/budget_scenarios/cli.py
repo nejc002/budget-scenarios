@@ -8,6 +8,7 @@ from collections.abc import Sequence
 
 from budget_scenarios.calc import evaluate_file
 from budget_scenarios.config import ConfigError, load_scenarios
+from budget_scenarios.si_tax import TaxDataError, net_to_gross
 from budget_scenarios.table import format_comparison
 
 
@@ -28,6 +29,14 @@ def build_parser() -> argparse.ArgumentParser:
         "scenario_file",
         help="path to a TOML file with one or more [[scenarios]] tables",
     )
+    compare.add_argument(
+        "--gross",
+        action="store_true",
+        help=(
+            "also estimate Slovenian gross salary from required net "
+            "(monthly approximation)"
+        ),
+    )
     return parser
 
 
@@ -36,13 +45,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.command == "compare":
-        return _compare(args.scenario_file)
+        return _compare(args.scenario_file, estimate_gross=args.gross)
 
     parser.error(f"unknown command: {args.command}")
     return 2
 
 
-def _compare(scenario_file: str) -> int:
+def _compare(scenario_file: str, *, estimate_gross: bool = False) -> int:
     try:
         loaded = load_scenarios(scenario_file)
     except ConfigError as exc:
@@ -50,7 +59,20 @@ def _compare(scenario_file: str) -> int:
         return 1
 
     results = evaluate_file(loaded)
-    sys.stdout.write(format_comparison(results, loaded.currency))
+    estimated_gross = None
+    if estimate_gross:
+        try:
+            estimated_gross = tuple(
+                net_to_gross(result.required_net_income) for result in results
+            )
+        except (TaxDataError, ValueError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+    sys.stdout.write(
+        format_comparison(
+            results, loaded.currency, estimated_gross=estimated_gross
+        )
+    )
     return 0
 
 
