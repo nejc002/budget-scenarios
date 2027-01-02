@@ -17,7 +17,12 @@ CATEGORY_LABELS = {
 }
 
 
-def format_comparison(results: tuple[ScenarioResult, ...], currency: str) -> str:
+def format_comparison(
+    results: tuple[ScenarioResult, ...],
+    currency: str,
+    *,
+    estimated_gross: tuple[Decimal, ...] | None = None,
+) -> str:
     headers = ["Category", *[result.name for result in results]]
     rows: list[list[str]] = []
 
@@ -53,6 +58,15 @@ def format_comparison(results: tuple[ScenarioResult, ...], currency: str) -> str
             *[_format_amount(result.required_net_income) for result in results],
         ]
     )
+    if estimated_gross is not None:
+        if len(estimated_gross) != len(results):
+            raise ValueError("estimated gross amounts must match the scenario count")
+        rows.append(
+            [
+                "Estimated gross salary",
+                *[_format_amount(amount) for amount in estimated_gross],
+            ]
+        )
 
     widths = [
         max(len(headers[index]), *(len(row[index]) for row in rows))
@@ -68,6 +82,16 @@ def format_comparison(results: tuple[ScenarioResult, ...], currency: str) -> str
         if row[0] in {"Monthly costs", "Required net income"}:
             lines.append(_format_rule(widths))
         lines.append(_format_row(row, widths, numeric_from=1))
+    if estimated_gross is not None:
+        lines.append("")
+        lines.append(
+            "Estimated gross salary is a monthly Slovenia approximation "
+            "for a resident employee of a main employer."
+        )
+        lines.append(
+            "It uses 2027 employee contributions, OZP, income tax, and the "
+            "general allowance only."
+        )
     return "\n".join(lines) + "\n"
 
 

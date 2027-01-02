@@ -6,8 +6,8 @@ scenarios, then compare them side by side.
 Each scenario lists monthly costs (rent, car, food, utilities, subscriptions,
 other) and a savings target. The tool sums the costs, converts yearly items to
 a monthly amount, and reports the net income required to cover costs plus
-savings. Amounts are in EUR. Gross salary and Slovenian tax are out of scope
-for this version.
+savings. Amounts are in EUR. With `--gross`, it also estimates the Slovenian
+gross salary needed for that net.
 
 ## Install
 
@@ -22,6 +22,7 @@ python -m pip install -e .
 
 ```bash
 budget-scenarios compare examples/scenarios.toml
+budget-scenarios compare --gross examples/scenarios.toml
 ```
 
 Example output:
@@ -46,6 +47,22 @@ Required net income               955.00           1488.89                  2417
 ```
 
 You can also run `python -m budget_scenarios compare examples/scenarios.toml`.
+
+`--gross` adds an **Estimated gross salary** row. That figure is an estimate
+for a resident employee of a main employer in Slovenia. It applies 2027
+employee social contributions (pension, health, long-term care, parental
+protection, unemployment), the compulsory health contribution (OZP),
+progressive income tax, and the general allowance (splošna olajšava),
+including the increased allowance for lower monthly gross. Rates and brackets
+live in [`data/si_tax_2027.json`](data/si_tax_2027.json), with source links
+and the tax year.
+
+The estimate is a monthly approximation. It does not include other
+allowances (children, disability, age, student, voluntary pension), bonuses,
+reimbursements, the minimum contribution base, or the annual tax
+reconciliation. OZP in the data file is 39.36 EUR for payroll months through
+February 2027; the March 2027 amount is set later. Treat the gross figure as
+a planning aid, not a payslip.
 
 ## Scenario file
 

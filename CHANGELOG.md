@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `--gross` on `compare` estimates Slovenian gross salary from required net
+  using 2027 employee contributions, OZP, income-tax brackets, and the
+  general allowance (`data/si_tax_2027.json`)
 - Car cost model: loan or leasing annuity, cash depreciation, insurance,
   registration, fuel or electricity, and maintenance, loaded from a
   `[scenarios.car]` table
